@@ -114,22 +114,17 @@ connections, timeouts and storage I/O errors. A failed run opens a GitHub issue.
 The README shows status badges.
 Status: Changed. Commits 22b1e2e, 63857f5.
 
-**Response to E3 (forecast vintage):** [OWNER: not done yet; say whether it
-follows in MS4.]
+**Response to E3 (forecast vintage):** Building the full architecture took
+priority over optimising the model. The comparison of `_previous_day1` and
+`_previous_day2`, on the hours where `_previous_day1` is safe, will follow
+together with the model improvements once the orchestration is complete.
 Status: Not yet.
 
-**Response to E4 (proxy drift):** Wind and solar capacities stay fixed at
-end-2024 values (`src/neghour/config.py`), so nothing is fitted and nothing can
-leak from later periods. The drift is limited in two ways. The model is
-retrained every week on the last 364 days, so it relearns what a proxy value
-means at current capacity. And the raw forecasts (`wind_100m`, `irradiance`)
-and measured output (`wind_d2`, `solar_d2`) are features too, and they carry
-the growth. The drift is named as a monitoring signal: a rising population
-stability index (PSI) of `residual_load_proxy`, compared with the same months
-of the training window, because the proxy also shifts with the season. The
-monitoring itself is not built yet.
-Status: Changed. Files: `README.md`, "Monitoring plan";
-`src/neghour/features/build.py`.
+**Response to E4 (proxy drift):** Capacities stay fixed, so nothing is
+fitted and nothing can leak. Weekly retraining on recent data limits the
+drift, and the drift of the proxy is named as a monitoring signal. Monitoring
+is not built yet.
+Status: Changed. File: `README.md`, "Monitoring plan".
 
 **Response to E5 (smaller steps, own the design):** [OWNER: own words.]
 
