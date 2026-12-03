@@ -19,7 +19,10 @@ month. A billing account is required.
 | `neghour-training` | Sunday 15:00 | `weekly_training.yml` | Weekly retraining, after the labels of the day are stored |
 
 The jobs live in the Google Cloud project `negative-hour`, region `europe-west6`.
-They were created on 2026-12-03.
+They were created on 2026-12-03. The first inference run from Cloud Scheduler
+(47089147906) ran at 11:45, not 11:10: the scheduler was still being set up,
+and the first token lacked the Actions permission, so GitHub refused the 11:10
+call. After those fixes the job runs at 11:10.
 
 No workflow uses GitHub cron any more. The cron of `daily_pipeline.yml` was
 removed on 2026-12-03, after the first runs from Cloud Scheduler. Inference
