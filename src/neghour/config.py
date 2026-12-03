@@ -102,7 +102,7 @@ LOCAL_MODEL_DIR: str = os.getenv("LOCAL_MODEL_DIR", "artifacts/models")
 PROPOSAL_PR_AUC = 0.75
 PROPOSAL_F1_MARGIN = 0.10  # LightGBM F1 must exceed best baseline by this
 
-# Promotion gate: interim values until the model improves (owner
-# decision). A model is registered, and served, only if it reaches both.
+# Promotion gate: interim values until the model improves.
+# A model is registered, and served, only if it reaches both.
 TARGET_PR_AUC = 0.60
 TARGET_F1_MARGIN = 0.05

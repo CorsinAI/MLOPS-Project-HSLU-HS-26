@@ -52,3 +52,4 @@ docs/*decisions*.md
 
 # Course documents stay outside the repo
 MLOps_HS26_*.pdf
+docs/ms3_review_responses.md
