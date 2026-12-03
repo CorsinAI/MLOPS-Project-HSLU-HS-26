@@ -314,8 +314,13 @@ Not built yet. Predictions are stored since the first inference run on
   `irradiance` with the training window using the population stability index,
   and warn above 0.2.
 - **Capacity drift:** the proxy uses wind and solar capacity fixed at end-2024
-  values, while installed capacity grows. A rising PSI of `residual_load_proxy`
-  is the expected sign; it is watched, not corrected.
+  values, while installed capacity grows, so it reads too high as time passes.
+  A rising PSI of `residual_load_proxy` is the expected sign; it is watched,
+  not corrected. Weekly retraining on the last 364 days relearns what a proxy
+  value means at current capacity, and the raw forecasts and measured output
+  are features too. The proxy also shifts with the season, so its PSI is
+  compared with the same months of the training window, not the whole
+  window.
 - **Late forecasts:** the share of delivery days without an on-time prediction
   (`on_time` in the predictions group).
 - **Calibration:** mean predicted probability against the observed rate. On the

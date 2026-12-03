@@ -66,7 +66,10 @@ Status: Changed. Commits 22b1e2e, 63857f5. Files:
 Status: Not yet.
 
 **E4 · The residual-load proxy drifts.** Capacities stay fixed, and the
-drift is named as a monitoring signal.
+drift is named as a monitoring signal. Weekly retraining on the last 364 days
+relearns the proxy at current capacity; raw forecasts and measured output are
+features too. PSI is compared with the same months of the training window,
+because the proxy also shifts with the season. Monitoring is not built yet.
 Status: Changed. File: `README.md`, "Monitoring plan".
 
 **E5 · Work in smaller steps and own the design.** Owner.
