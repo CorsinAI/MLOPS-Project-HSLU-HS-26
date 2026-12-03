@@ -3,7 +3,7 @@ Hopsworks backend.
 
 Features, labels and predictions live in separate feature groups, because
 labels only exist after the auction while features use only data available by
-the cut-off. Feature rows stop changing at gate closure (decision #45); labels
+the cut-off. Feature rows stop changing at gate closure; labels
 are refreshed by every run. The primary key is `delivery_epoch`: the UTC
 delivery hour as integer seconds. `delivery_utc` is the event time.
 

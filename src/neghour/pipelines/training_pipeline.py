@@ -3,7 +3,8 @@ Training pipeline: fit LightGBM, compare it with both baselines, promote it.
 
 Steps:
   1. Read features and labels, join them on delivery_utc, and keep labelled
-     rows from 2024-02-17 06:00 UTC on (decision #38).
+     rows from 2024-02-17 06:00 UTC on, because earlier
+     rows have no weather forecasts.
   2. Split by delivery day (see below). Validation data is used for early
      stopping and the F1 threshold, never for the scores that decide anything.
   3. Fit LightGBM with scale_pos_weight (README, "Class imbalance").
@@ -17,16 +18,16 @@ Two modes:
   evaluate  Out-of-time, once: train to the end of 2024, validate on H1 2025,
             test on Jul 2025 to Jun 2026. It never registers, so the test year
             is not used for model selection.
-  retrain   Rolling window (decision #37): the newest HOLDOUT_DAYS decide
+  retrain   Rolling window: the newest HOLDOUT_DAYS decide
             promotion, the VALIDATION_DAYS before them tune the model, and the
             TRAIN_DAYS before those train it. Validation and holdout grow back
-            by weeks until each holds 20 negative hours (decision #59).
+            by weeks until each holds 20 negative hours.
             Promotion needs PR-AUC >= TARGET_PR_AUC and F1 >= best baseline F1
-            + TARGET_F1_MARGIN on the holdout (interim values, decision #58),
+            + TARGET_F1_MARGIN on the holdout (interim values),
             and at least MIN_HOLDOUT_POSITIVES negative hours there; otherwise
             the current model stays. Window lengths can be set per run.
 
-Triggered by: .github/workflows/weekly_training.yml (manual for now)
+Triggered by: .github/workflows/weekly_training.yml (Google Cloud Scheduler, or manual)
 Invoked via:  python -m neghour.pipelines.training_pipeline --mode retrain
 """
 
@@ -65,13 +66,13 @@ OOT_VALIDATION_START = "2025-01-01"
 OOT_TEST_START = "2025-07-01"
 OOT_TEST_END = "2026-07-01"
 
-# Rolling window (decision #49). Whole weeks keep the weekday mix even.
+# Rolling window. Whole weeks keep the weekday mix even.
 TRAIN_DAYS = 364
 VALIDATION_DAYS = 56
 HOLDOUT_DAYS = 56
 MIN_HOLDOUT_POSITIVES = 20
 # Validation and holdout grow back by whole weeks until they hold this many
-# negative hours, up to MAX_WINDOW_DAYS (decision #59).
+# negative hours, up to MAX_WINDOW_DAYS.
 MIN_WINDOW_POSITIVES = 20
 MAX_WINDOW_DAYS = 182
 
@@ -145,7 +146,7 @@ def _start_with_enough_positives(
 
     The window is *days* long, and grows back a week at a time, up to
     MAX_WINDOW_DAYS, until it holds MIN_WINDOW_POSITIVES negative hours.
-    In winter a short recent window has almost none (decision #59).
+    In winter a short recent window has almost none.
     """
     start = end - timedelta(days=days)
     while (end - start).days < MAX_WINDOW_DAYS:

@@ -1,6 +1,6 @@
 # Scheduling with Google Cloud Scheduler
 
-GitHub cron starts this repo's jobs hours late (decision #47). Google Cloud
+GitHub cron starts this repo's jobs hours late (`scripts/schedule_report.py`). Google Cloud
 Scheduler fires on time and in the Europe/Berlin time zone, so the clock change
 needs no second cron line. It does not run any code itself: at the set time it
 sends one HTTP request to GitHub, which starts the workflow by
@@ -14,13 +14,20 @@ month. A billing account is required.
 
 | Job | Berlin time | Starts | Why |
 |---|---|---|---|
-| `neghour-inference` | 10:05 daily | `inference.yml` | Forecast after the cut-off, before 12:00 |
+| `neghour-inference` | 11:10 daily | `inference.yml` | Forecast after the cut-off, before 12:00 |
 | `neghour-labels` | 13:30 daily | `daily_pipeline.yml` | Prices for D+1 are published at 13:00 |
-| `neghour-training` | Sunday 03:00 | `weekly_training.yml` | Weekly retraining |
+| `neghour-training` | Sunday 15:00 | `weekly_training.yml` | Weekly retraining, after the labels of the day are stored |
 
-The GitHub cron of `daily_pipeline.yml` stays on as a backup for features and
-labels. Inference rebuilds the day's features itself, so it does not depend on
-the morning cron runs.
+The jobs live in the Google Cloud project `negative-hour`, region `europe-west6`.
+They were created on 2026-12-03. The first inference run from Cloud Scheduler
+(47089147906) ran at 11:45, not 11:10: the scheduler was still being set up,
+and the first token lacked the Actions permission, so GitHub refused the 11:10
+call. After those fixes the job runs at 11:10.
+
+No workflow uses GitHub cron any more. The cron of `daily_pipeline.yml` was
+removed on 2026-12-03, after the first runs from Cloud Scheduler. Inference
+rebuilds the day's features itself, so it needs no earlier feature run. If a job
+fails, the label run of the next day repairs the last 7 days.
 
 ## Setup (about 15 minutes)
 
@@ -28,6 +35,7 @@ the morning cron runs.
    tokens → Generate. Repository access: only
    `CorsinAI/MLOPS-Project-HSLU-HS-26`. Permissions: Actions, read and write.
    Pick an expiry date after the exam and note it; jobs fail once it expires.
+   Without "Actions: Read and write" GitHub answers 403.
 2. **Google Cloud.** Create or pick a project, link the billing account, and
    enable the Cloud Scheduler API.
 3. **Create the jobs.** In Cloud Shell, set the token once and run the three
@@ -39,7 +47,7 @@ REPO=https://api.github.com/repos/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/work
 HEADERS="Accept=application/vnd.github+json,Content-Type=application/json,X-GitHub-Api-Version=2022-11-28,Authorization=Bearer $TOKEN"
 
 gcloud scheduler jobs create http neghour-inference \
-  --location=europe-west6 --schedule="5 10 * * *" --time-zone="Europe/Berlin" \
+  --location=europe-west6 --schedule="10 11 * * *" --time-zone="Europe/Berlin" \
   --uri="$REPO/inference.yml/dispatches" --http-method=POST \
   --headers="$HEADERS" --message-body='{"ref":"main"}' \
   --max-retry-attempts=3 --min-backoff=60s
@@ -51,7 +59,7 @@ gcloud scheduler jobs create http neghour-labels \
   --max-retry-attempts=3 --min-backoff=60s
 
 gcloud scheduler jobs create http neghour-training \
-  --location=europe-west6 --schedule="0 3 * * 0" --time-zone="Europe/Berlin" \
+  --location=europe-west6 --schedule="0 15 * * 0" --time-zone="Europe/Berlin" \
   --uri="$REPO/weekly_training.yml/dispatches" --http-method=POST \
   --headers="$HEADERS" \
   --message-body='{"ref":"main","inputs":{"mode":"retrain"}}' \
@@ -69,10 +77,24 @@ GitHub answers a good request with HTTP 204. A 401 or 403 means the token is
 wrong or lacks the Actions permission; a 404 means the workflow file is not on
 `main` yet.
 
+## Changing the token
+
+`jobs create` prints the job, headers included, so the token shows up in the
+terminal. Do not copy that output anywhere. To put a new token into all three
+jobs without printing it, set `TOKEN` again and run:
+
+```bash
+for JOB in neghour-inference neghour-labels neghour-training; do
+  gcloud scheduler jobs update http $JOB --location=europe-west6 \
+    --update-headers="Authorization=Bearer $TOKEN" > /dev/null && echo "$JOB updated"
+done
+```
+
 ## Notes
 
 - The token is stored in the job's headers, which project members can read.
-  It can only start workflows in this one repository.
+  It can only start workflows in this one repository. Renew it before it
+  expires, or every job fails.
 - Timing is checked twice: the inference pipeline refuses to start before
   10:00 Berlin on D-1 and marks a prediction made after 12:00 as late.
   `python -m scripts.schedule_report --workflow inference.yml --event

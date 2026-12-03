@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds docs/ms2_summary.pdf from docs/ms2_summary.md.
+# Builds docs/<name>.pdf from docs/<name>.md, for example ms3_summary.
+# Usage: scripts/build_summary.sh [name]   (default: ms2_summary)
 # Needs pandoc and a Chromium browser. Set BROWSER to use a specific one.
 set -euo pipefail
 
@@ -22,19 +23,20 @@ if [ -z "$browser" ]; then
     exit 1
 fi
 
-page="ms2_summary.html"
+name="${1:-ms2_summary}"
+page="$name.html"
 trap 'rm -f "$page"' EXIT
-pandoc ms2_summary.md --from markdown+hard_line_breaks --standalone \
+pandoc "$name.md" --from markdown+hard_line_breaks --standalone \
     --columns=1000 --css ms2_summary.css \
-    --metadata pagetitle="NegativeHours MS2 summary" --output "$page"
+    --metadata pagetitle="NegativeHours $name" --output "$page"
 
 if command -v cygpath >/dev/null 2>&1; then
     here="$(cygpath -m "$PWD")"
     url="file:///$here/$page"
-    output="$here/ms2_summary.pdf"
+    output="$here/$name.pdf"
 else
     url="file://$PWD/$page"
-    output="$PWD/ms2_summary.pdf"
+    output="$PWD/$name.pdf"
 fi
 
 "$browser" --headless --disable-gpu --no-pdf-header-footer \

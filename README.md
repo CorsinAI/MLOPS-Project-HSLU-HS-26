@@ -1,6 +1,8 @@
 # NegativeHours
 
 [![Daily pipeline](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/daily_pipeline.yml/badge.svg)](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/daily_pipeline.yml)
+[![Inference](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/inference.yml/badge.svg)](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/inference.yml)
+[![Weekly training](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/weekly_training.yml/badge.svg)](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/weekly_training.yml)
 [![CI](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/ci.yml/badge.svg)](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/ci.yml)
 
 > Predict which hours of tomorrow will have a **negative day-ahead electricity
@@ -9,20 +11,22 @@
 
 **Author:** Corsin Hidber · HSLU MLOps HS26
 **Target:** PR-AUC ≥ 0.75 · F1 ≥ best baseline + 0.10 (proposal). Promotion gate for
-now: PR-AUC ≥ 0.60 · F1 ≥ best baseline + 0.05 (decision #58).
+now: PR-AUC ≥ 0.60 · F1 ≥ best baseline + 0.05.
 **Scope:** DE-LU bidding zone · hourly · 2024 to live
-**Status:** Milestone 3 in progress. Feature, training and inference pipelines are
-built; inference is triggered by Google Cloud Scheduler (decision #60, `docs/scheduling.md`).
+**Status:** Milestone 3 done. Feature, training and inference pipelines run on a
+schedule: Google Cloud Scheduler starts inference, the label refresh and
+retraining (`docs/scheduling.md`). The first model was registered and the first
+scheduled forecast stored on 2026-12-03. MS3 summary: `docs/ms3_summary.pdf`.
 
-Decisions and changes are logged in [`docs/ms2_decisions.md`](docs/ms2_decisions.md)
-(#1 to #44) and [`docs/ms3_decisions.md`](docs/ms3_decisions.md) (#45 on). Changes to the original proposal
-are in [`docs/proposal_addendum.md`](docs/proposal_addendum.md).
+Changes to the original proposal are in [`docs/proposal_addendum.md`](docs/proposal_addendum.md).
 
 **Originality:** this is rare-event classification of negative hours for DE-LU;
-the decision is yes or no per hour before the auction closes. I looked for the KTH
-SE3 price regressors named in the MS1 editorial and could not identify them exactly.
-The closest work I found is Vanherpe (2026), a KTH thesis I checked from its
-abstract, which studies how weather forecast errors affect intraday prices in SE3.
+the decision is yes or no per hour before the auction closes. I checked the
+electricity price projects in the KTH ID2223 showcases that the MS2 editorial
+named (2022/23 to 2025/26); one 2024/25 repository is no longer public. All of
+them predict the price itself, as a daily average or per hour, for Swedish
+bidding zones. NegativeHours instead classifies each hour as negative or not,
+using only data known before the auction closes.
 
 ---
 
@@ -57,9 +61,11 @@ flowchart TD
     MR --> IP[Inference pipeline<br/>refresh day D, predict, store]
     FS --> IP
     IP --> FS
-    GH[GitHub Actions<br/>daily cron, backfill, manual training] --> FP
+    GH[GitHub Actions<br/>backfill and manual runs] --> FP
     GH --> TP
-    TR[Trigger at about 10:05 Berlin<br/>not chosen yet] --> IP
+    TR[Google Cloud Scheduler<br/>inference 11:10, labels 13:30,<br/>training Sunday 15:00 Berlin] --> IP
+    TR --> FP
+    TR --> TP
 ```
 
 Live runs and backfills use the same code. The only difference is the date range.
@@ -74,7 +80,7 @@ Live runs and backfills use the same code. The only difference is the date range
 - **Cut-off:** a row for delivery day D may only use data with
   `available_at <= 10:00 Berlin on D-1`.
 
-Rows are selected by timestamp, never by when a job runs, so a late cron run writes
+Rows are selected by timestamp, never by when a job runs, so a late run writes
 the same features as an on-time one.
 
 SMARD has no per-row publication time, so `available_at` is rule-based. The rules
@@ -141,7 +147,7 @@ as Assumption Day in much of Bavaria, are not counted.
 
 ### Class imbalance
 
-About 6 % of hours are negative. MS3 will use `scale_pos_weight`, not upsampling.
+About 6 % of hours are negative. Training uses `scale_pos_weight`, not upsampling.
 Upsampling would change the class balance the model sees in training but not in
 serving, which is training-serving skew.
 
@@ -152,7 +158,7 @@ serving, which is training-serving skew.
 - Values are never carried forward. A copied forecast or price would be invented
   data that looks real.
 - A stored feature row for day D is frozen at gate closure, 12:00 Berlin on D-1,
-  and is never rewritten after that, complete or not (decision #45). Training
+  and is never rewritten after that, complete or not. Training
   therefore sees the row the forecast used. A day that was never stored can still
   be written later; its `fetched_at` after gate closure marks it as rebuilt.
   Labels are refreshed by every run.
@@ -167,13 +173,19 @@ serving, which is training-serving skew.
 **Backfill coverage:** rows start at 2024-01-01, but archived forecasts start later.
 Solar, cloud and temperature forecasts begin on 2024-01-20 12:00 UTC, and 100 m wind
 on 2024-02-17 06:00 UTC. Earlier hours stay as NaN with `missing_weather` set, and
-MS3 training drops them.
+Training drops them.
 
 **Known limitations:** SMARD actuals may be revised after first publication, so
 backfilled rows can be slightly cleaner than live ones. Measured on 1,177 stored hours
-(2026-10-01 to 2026-11-18): 1 hour differs from a fresh reload (decision #46).
+(2026-10-01 to 2026-11-18): 1 hour differs from a fresh reload.
 `available_at` comes from rules, so the leakage checks prove the rules were followed;
 `fetched_at` records when a row's data was really downloaded.
+
+**Open issue:** [#21](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/issues/21).
+On 2026-11-30 a feature run failed at the Hopsworks login: Hopsworks answered
+HTTP 400 after a timeout on its own side. The retry covers server errors (5xx),
+dropped connections and timeouts, but not a 400. The following runs succeeded
+and refreshed the data. This will be fixed before the final hand-in.
 
 ## Data sources and licences
 
@@ -242,7 +254,7 @@ Keys are passed at run time and are never part of the image.
 
 ```bash
 uv run --frozen pytest -v
-uv run --frozen ruff check src tests scripts app
+uv run --frozen ruff check src tests scripts
 ```
 
 Source tests use recorded API responses in `tests/fixtures`, never live calls.
@@ -252,40 +264,44 @@ Refresh them with `uv run --frozen python scripts/record_fixtures.py`.
 
 | Workflow | Trigger | Steps |
 |---|---|---|
-| `daily_pipeline.yml` | Cron 01:17, 05:17 and 12:17 UTC, or manual | Feature pipeline |
-| `inference.yml` | Cloud Scheduler 10:05 Berlin, or manual | Refresh day D, predict, store |
-| `weekly_training.yml` | Cloud Scheduler Sunday 03:00 Berlin, or manual | Retrain or evaluate |
+| `daily_pipeline.yml` | Cloud Scheduler 13:30 Berlin, or manual | Feature pipeline |
+| `inference.yml` | Cloud Scheduler 11:10 Berlin, or manual | Refresh day D, predict, store |
+| `weekly_training.yml` | Cloud Scheduler Sunday 15:00 Berlin, or manual | Retrain or evaluate |
 | `backfill.yml` | Manual | Backfill, then a report on stored data |
 | `ci.yml` | Push to main, PR, or manual | Lock check, ruff, pytest, Docker build |
 | `check_hopsworks.yml` | Manual | Hopsworks round-trip check |
 | `docker_run.yml` | Manual | Builds the image and runs the pipeline inside it |
 
-GitHub cron is in UTC and starts this repo's jobs hours late. Of 83 scheduled runs
-between 2026-10-02 and 2026-11-26, 22 % started before 10:00 Berlin and 5 % between
-10:00 and 12:00 (decision #47, `scripts/schedule_report.py`). Feature values are
-selected by timestamp, so a late run computes the same values. Since decision #45 a
-run after 12:00 Berlin no longer rewrites tomorrow's stored row; it only fills a
-day that was never stored, and refreshes labels.
+No workflow uses GitHub cron any more. Cron is in UTC and started this repo's
+jobs hours late: of 83 scheduled runs between 2026-10-02 and 2026-11-26, 22 %
+started before 10:00 Berlin and 5 % between 10:00 and 12:00
+(`scripts/schedule_report.py`). The cron of `daily_pipeline.yml` was removed on
+2026-12-03, once Cloud Scheduler had started inference and the label refresh on
+time.
 
-A third slot at 12:17 UTC (13:17 CET, 14:17 CEST) refreshes labels. The auction
-closes at 12:00, so the morning runs cannot see the next day's prices. This run
-stores those labels the same day, not the next morning.
+The label refresh runs at 13:30 Berlin, after the day-ahead prices for D+1 are
+published, so labels are stored the same day. Feature values are selected by
+timestamp, so a late run computes the same values. Rows are frozen at gate
+closure, so a run after 12:00 Berlin no longer rewrites tomorrow's stored row; it
+only fills a day that was never stored. The feature row for day D is written by
+inference, which rebuilds it between 10:00 and 12:00. Each run rebuilds the last
+7 days, so a missed run is repaired by the next one.
 
 **Inference timing:** the forecast must start after 10:00 and be out before 12:00
 Berlin, which cron cannot promise. `inference.yml` therefore has no cron and runs by
 `workflow_dispatch`. The pipeline refuses to start before the cut-off, stores
 `predicted_at` and `on_time`, and a late run never replaces an on-time prediction.
-Google Cloud Scheduler calls it at 10:05 Berlin, starts a label refresh at 13:30
-and retraining on Sundays (decision #60). Setup: `docs/scheduling.md`. MLflow tracks
-runs and models; it does not schedule.
+Google Cloud Scheduler calls it at 11:10 Berlin, starts a label refresh at 13:30
+and retraining on Sundays at 15:00. Setup: `docs/scheduling.md`.
+MLflow tracks runs and models; it does not schedule.
 
 **Overlaps and failures:** feature writers share one concurrency group and never
-cancel a running job. A failed scheduled feature run, and any failed inference or
+cancel a running job. Any failed feature, inference or
 training run, opens a GitHub issue.
 
-**Secrets:** `HOPSWORKS_API_KEY`, and `DAGSHUB_TOKEN` for MLflow on DagsHub (not set
-yet; without it runs are logged locally). Locally they go in `.env`, which is
-gitignored.
+**Secrets:** `HOPSWORKS_API_KEY`, and `DAGSHUB_TOKEN` for MLflow on DagsHub (set
+on 2026-12-03; without it runs are logged locally). Locally they go in `.env`,
+which is gitignored.
 
 **Variable:** `HOPSWORKS_HOST` in GitHub Variables, the Hopsworks instance host. It
 is not a secret and is not hardcoded, so the code runs against any instance.
@@ -295,9 +311,10 @@ and statistics off, so the client writes the tables directly and inserts start n
 Spark job. Reads go through the Feature Query Service. Creating the groups also
 created two `compute_stats` job definitions; neither has run.
 
-## Monitoring plan (MS3)
+## Monitoring plan
 
-Not built yet: predictions are stored from the first inference run on. The plan:
+Not built yet. Predictions are stored since the first inference run on
+2026-12-03, so the inputs exist. The plan:
 
 - **Rolling scores:** PR-AUC and F1 over the last 30 delivery days, joining
   predictions to labels on the UTC hour, for the model and for both baselines
@@ -307,12 +324,19 @@ Not built yet: predictions are stored from the first inference run on. The plan:
   `irradiance` with the training window using the population stability index,
   and warn above 0.2.
 - **Capacity drift:** the proxy uses wind and solar capacity fixed at end-2024
-  values, while installed capacity grows. A rising PSI of `residual_load_proxy`
-  is the expected sign; it is watched, not corrected (decision #57).
+  values, while installed capacity grows, so it reads too high as time passes.
+  A rising PSI of `residual_load_proxy` is the expected sign; it is watched,
+  not corrected. Weekly retraining on the last 364 days relearns what a proxy
+  value means at current capacity, and the raw forecasts and measured output
+  are features too. The proxy also shifts with the season, so its PSI is
+  compared with the same months of the training window, not the whole
+  window.
 - **Late forecasts:** the share of delivery days without an on-time prediction
   (`on_time` in the predictions group).
 - **Calibration:** mean predicted probability against the observed rate. On the
-  test year the probabilities ran too high (decision #52).
+  test year the probabilities ran too high: mean 0.077 against an observed
+  rate of 0.054. Scores per season, day and night, weekday and weekend, and
+  the calibration table: `docs/ms3_seasonality.md`.
 
 ## Repository
 
@@ -329,5 +353,4 @@ src/neghour/
 └── pipelines/        feature, backfill, training, inference
 
 scripts/              store report, reload comparison, schedule report
-app/app.py            dashboard placeholder until MS3
 ```

@@ -7,7 +7,7 @@ Steps:
   2. Rebuild the feature rows for D with the feature pipeline. Before gate
      closure (12:00 Berlin on D-1) this replaces rows built in the early
      morning; after it, the stored rows are frozen and stay as they are
-     (decision #45). If the sources are down, the stored rows are used.
+     If the sources are down, the stored rows are used.
   3. Load the newest registered model (only promoted models are registered).
   4. Predict P(price < 0) and yes or no for each of the 23, 24 or 25 hours.
   5. Store the predictions, keyed by delivery_utc, with `predicted_at` and
@@ -19,7 +19,7 @@ delivery_utc (README, "Monitoring plan").
 
 The time-critical part is the start: the run must start after 10:00 and finish
 before 12:00 Berlin. GitHub cron cannot promise that, so Google Cloud
-Scheduler starts the workflow at 10:05 Berlin (decision #60).
+Scheduler starts the workflow at 11:10 Berlin (docs/scheduling.md).
 
 Triggered by: .github/workflows/inference.yml (manual or external trigger)
 Invoked via:  python -m neghour.pipelines.inference_pipeline [--date YYYY-MM-DD]
