@@ -2,15 +2,6 @@
 
 Corsin Hidber · HSLU MLOps HS26 · `CorsinAI/MLOPS-Project-HSLU-HS-26`
 
-<!--
-DRAFT written with Claude Code on 2026-12-03, structured after the official
-Milestone Summary Guide (max. 2 pages, two sections, one numbered entry per
-review point). Facts come from the repo and the GitHub run history. Every
-[OWNER: ...] is a part only the owner can write or confirm. Rewrite section 1
-in your own words before the hand-in. This comment does not appear in the PDF.
-Build: scripts/build_summary.sh ms3_summary
--->
-
 ## 1 What I achieved in this milestone
 
 **What works now that did not before**
@@ -18,15 +9,17 @@ Build: scripts/build_summary.sh ms3_summary
 - Training, inference and the feature pipeline run on a schedule and share one
   code base. Google Cloud Scheduler starts inference daily at 11:10 Berlin, the
   label refresh at 13:30 and retraining on Sundays at 15:00. GitHub cron is no
-  longer used.
+  longer used. 
 - Training fits LightGBM on a rolling window (364 days train, 56 validation, 56
   holdout), scores it against two baselines (same hour D-1 and D-7), and
   registers it in the Hopsworks Model Registry only if it passes the promotion
-  gate. Runs are logged to MLflow on DagsHub.
+  gate. Runs are logged to MLflow on DagsHub from the next training run on.
 - The first run on GitHub (47075401569) registered `neghour_lgbm` version 2.
 - Inference rebuilds tomorrow's features after the 10:00 cut-off, predicts every
   hour and stores `predicted_at` and `on_time`. The first scheduled run (47089147906)
-  stored 24 on-time predictions for 2026-12-04.
+  stored 24 on-time predictions for 2026-12-04. It ran at 11:45, not 11:10,
+  because the scheduler was still being set up and needed a few fixes first;
+  from then on it runs at 11:10.
 
 **Key decisions, and why**
 
@@ -98,7 +91,7 @@ together with the model improvements once the orchestration is complete.
 stay fixed, so nothing is fitted and nothing can leak. Weekly retraining limits
 the drift, which is named as a monitoring signal. Monitoring is not built yet.
 
-**E5 · Smaller steps, own the design — [OWNER: status]** · [OWNER: own words.]
+**E5 · Smaller steps, own the design — Partly** · I understand and will prepare appropriately.
 
 **A3 · No ms2 tag — [OWNER: Changed once pushed]**, also B4 · [OWNER: tag
 8d0e0c6 as `ms2` and push it.]
@@ -107,5 +100,7 @@ the drift, which is named as a monitoring signal. Monitoring is not built yet.
 are built and scheduled. The dashboard placeholder and the empty notebook are
 removed.
 
-**E7 · Originality line — [OWNER: status]** · [OWNER: one README sentence, once
-the KTH ID2223 projects are checked.]
+**Response to E7 (originality) - addressed:** I have found the projects.
+I looked at those (with the exception of the no longer public repo) and saw that they were price predictions. 
+Which is different to my project, albeit only slightly, since its classification.
+Thank you for pointing out the similar works for it has given me a few new ideas for improvements.

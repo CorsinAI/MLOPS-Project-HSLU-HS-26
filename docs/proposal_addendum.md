@@ -1,6 +1,6 @@
 # Proposal addendum
 
-The submitted proposal stays unchanged in `docs/proposal.pdf`. This page records
+The submitted proposal stays unchanged in `docs/MLOPS Project Proposal Hidber Corsin HS 26.pdf`. This page records
 where the project now differs from it, and why.
 
 | Topic | Proposal says | Now | Why | Review |
