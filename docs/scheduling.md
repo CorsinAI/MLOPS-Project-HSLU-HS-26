@@ -21,9 +21,10 @@ month. A billing account is required.
 The jobs live in the Google Cloud project `negative-hour`, region `europe-west6`.
 They were created on 2026-12-03.
 
-The GitHub cron of `daily_pipeline.yml` stays on as a backup for features and
-labels. Inference rebuilds the day's features itself, so it does not depend on
-the morning cron runs.
+No workflow uses GitHub cron any more. The cron of `daily_pipeline.yml` was
+removed on 2026-12-03, after the first runs from Cloud Scheduler. Inference
+rebuilds the day's features itself, so it needs no earlier feature run. If a job
+fails, the label run of the next day repairs the last 7 days.
 
 ## Setup (about 15 minutes)
 

@@ -1,17 +1,11 @@
 name: Daily pipeline
 
+# No GitHub cron: it started this repo's jobs 4-9 hours late. Google Cloud
+# Scheduler starts this workflow at 13:30 Berlin, after the day-ahead prices are
+# published, to store labels (docs/scheduling.md). Inference rebuilds the
+# features of day D itself. The run rebuilds the last 7 days, so a missed day is
+# repaired by the next run.
 on:
-  schedule:
-    # GitHub cron is UTC and has started this repo's jobs 4-9 hours late. Rows
-    # are selected by timestamp, so a late run writes the same features.
-    # Two morning slots, so the second repairs anything the first missed:
-    #   01:17 UTC = 02:17 CET / 03:17 CEST
-    #   05:17 UTC = 06:17 CET / 07:17 CEST
-    # One slot after day-ahead publication, for the labels of the next day:
-    #   12:17 UTC = 13:17 CET / 14:17 CEST
-    - cron: "17 1 * * *"
-    - cron: "17 5 * * *"
-    - cron: "17 12 * * *"
   workflow_dispatch:
 
 # One feature write at a time. A late run waits for the running one instead of
@@ -48,11 +42,11 @@ jobs:
         run: uv run --frozen python -m neghour.pipelines.feature_pipeline
 
       - name: Open an issue on failure
-        if: failure() && github.event_name == 'schedule'
+        if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: >
           gh issue create --repo "$GITHUB_REPOSITORY"
           --title "Daily pipeline failed (run $GITHUB_RUN_ID)"
-          --body "Scheduled run failed: $RUN_URL"
+          --body "Run failed: $RUN_URL"

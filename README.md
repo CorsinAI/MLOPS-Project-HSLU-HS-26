@@ -57,7 +57,7 @@ flowchart TD
     MR --> IP[Inference pipeline<br/>refresh day D, predict, store]
     FS --> IP
     IP --> FS
-    GH[GitHub Actions<br/>daily cron, backfill, manual training] --> FP
+    GH[GitHub Actions<br/>backfill and manual runs] --> FP
     GH --> TP
     TR[Google Cloud Scheduler<br/>inference 11:10, labels 13:30,<br/>training Sunday 15:00 Berlin] --> IP
     TR --> FP
@@ -76,7 +76,7 @@ Live runs and backfills use the same code. The only difference is the date range
 - **Cut-off:** a row for delivery day D may only use data with
   `available_at <= 10:00 Berlin on D-1`.
 
-Rows are selected by timestamp, never by when a job runs, so a late cron run writes
+Rows are selected by timestamp, never by when a job runs, so a late run writes
 the same features as an on-time one.
 
 SMARD has no per-row publication time, so `available_at` is rule-based. The rules
@@ -254,7 +254,7 @@ Refresh them with `uv run --frozen python scripts/record_fixtures.py`.
 
 | Workflow | Trigger | Steps |
 |---|---|---|
-| `daily_pipeline.yml` | Cron 01:17, 05:17 and 12:17 UTC, Cloud Scheduler 13:30 Berlin, or manual | Feature pipeline |
+| `daily_pipeline.yml` | Cloud Scheduler 13:30 Berlin, or manual | Feature pipeline |
 | `inference.yml` | Cloud Scheduler 11:10 Berlin, or manual | Refresh day D, predict, store |
 | `weekly_training.yml` | Cloud Scheduler Sunday 15:00 Berlin, or manual | Retrain or evaluate |
 | `backfill.yml` | Manual | Backfill, then a report on stored data |
@@ -262,16 +262,20 @@ Refresh them with `uv run --frozen python scripts/record_fixtures.py`.
 | `check_hopsworks.yml` | Manual | Hopsworks round-trip check |
 | `docker_run.yml` | Manual | Builds the image and runs the pipeline inside it |
 
-GitHub cron is in UTC and starts this repo's jobs hours late. Of 83 scheduled runs
-between 2026-10-02 and 2026-11-26, 22 % started before 10:00 Berlin and 5 % between
-10:00 and 12:00 (`scripts/schedule_report.py`). Feature values are
-selected by timestamp, so a late run computes the same values. Rows are frozen at gate
-closure, so a run after 12:00 Berlin no longer rewrites tomorrow's stored row; it only fills a
-day that was never stored, and refreshes labels.
+No workflow uses GitHub cron any more. Cron is in UTC and started this repo's
+jobs hours late: of 83 scheduled runs between 2026-10-02 and 2026-11-26, 22 %
+started before 10:00 Berlin and 5 % between 10:00 and 12:00
+(`scripts/schedule_report.py`). The cron of `daily_pipeline.yml` was removed on
+2026-12-03, once Cloud Scheduler had started inference and the label refresh on
+time.
 
-A third slot at 12:17 UTC (13:17 CET, 14:17 CEST) refreshes labels. The auction
-closes at 12:00, so the morning runs cannot see the next day's prices. This run
-stores those labels the same day, not the next morning.
+The label refresh runs at 13:30 Berlin, after the day-ahead prices for D+1 are
+published, so labels are stored the same day. Feature values are selected by
+timestamp, so a late run computes the same values. Rows are frozen at gate
+closure, so a run after 12:00 Berlin no longer rewrites tomorrow's stored row; it
+only fills a day that was never stored. The feature row for day D is written by
+inference, which rebuilds it between 10:00 and 12:00. Each run rebuilds the last
+7 days, so a missed run is repaired by the next one.
 
 **Inference timing:** the forecast must start after 10:00 and be out before 12:00
 Berlin, which cron cannot promise. `inference.yml` therefore has no cron and runs by
@@ -282,7 +286,7 @@ and retraining on Sundays at 15:00. Setup: `docs/scheduling.md`.
 MLflow tracks runs and models; it does not schedule.
 
 **Overlaps and failures:** feature writers share one concurrency group and never
-cancel a running job. A failed scheduled feature run, and any failed inference or
+cancel a running job. Any failed feature, inference or
 training run, opens a GitHub issue.
 
 **Secrets:** `HOPSWORKS_API_KEY`, and `DAGSHUB_TOKEN` for MLflow on DagsHub (set

@@ -25,7 +25,8 @@ Start with `docs/ms3_summary.md`, then these key files:
 Three pipelines run on GitHub Actions and share one code base: features,
 training and inference. Google Cloud Scheduler starts inference every day at
 11:10 Berlin, a label refresh at 13:30, and retraining on Sundays at 15:00. The
-GitHub cron of the feature pipeline stays on as a backup.
+GitHub cron of the feature pipeline was removed on 2026-12-03, after the first
+runs from Cloud Scheduler, so no workflow depends on GitHub cron any more.
 
 The training pipeline trains LightGBM on a rolling window: 364 days to train, 56
 for early stopping and the threshold, and the newest 56 days as a holdout. The

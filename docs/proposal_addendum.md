@@ -9,7 +9,7 @@ where the project now differs from it, and why.
 | Label | Price < 0 for hour h | Hourly mean price < 0 from SMARD filter 4169; `n_neg_quarters` also stored | The market clears 15-minute products since 01.10.2025. The hourly mean stays closest to the pre-switch hourly price, so training and test measure the same thing. | E1 |
 | Auction | "One price per hour" | 15-minute products since 01.10.2025 | Market change | E1 |
 | Times | Mostly no timezone | Europe/Berlin everywhere; storage in UTC | Removes ambiguity, including around clock changes | A2 |
-| Run time | Daily run at 10:00 | Cron at 01:17 and 05:17 UTC, plus 12:17 UTC for labels; 10:00 is only the data cut-off | A job starting at 10:00 cannot finish by 10:00, and cron started 4–9 h late | B1 |
+| Run time | Daily run at 10:00 | Inference at 11:10 Berlin, label refresh at 13:30, both by Google Cloud Scheduler; 10:00 is only the data cut-off | A job starting at 10:00 cannot finish by 10:00, and cron started 4–9 h late | B1 |
 | Weather history | Previous Runs "from Jan 2024" | Forecasts begin 2024-01-20, and 100 m wind 2024-02-17; earlier rows stay NaN | Checked against the API | A1 |
 | Weather vintage | History 2 days ahead, live latest | `_previous_day2` in both | Same forecast age in training and serving. `_previous_day1` would use post-cut-off runs for later hours. | A1 |
 | Weather location | Not stated | Four points, aggregated per variable | Germany's weather differs by region, and so do its wind and solar parks | E2 |
@@ -20,7 +20,7 @@ where the project now differs from it, and why.
 | Serving | Hourly chart | Unchanged for now | Later milestone | E3 |
 | Fallback source | Energy-Charts if SMARD is down | Not built | A failed source gives NaN plus a flag, and the next run repairs it | |
 | Training window | Train 2024 | Starts 2024-02-17 06:00 UTC; weekly retraining uses a rolling window, and the test year is used once | Earlier weather forecasts are missing, and a fixed window would repeat the same model | |
-| Orchestration | GitHub Actions cron | Cron for features and labels; Google Cloud Scheduler starts inference, a label refresh and training | Cron started 4–9 h late, and the forecast must be out before 12:00 | B1 |
+| Orchestration | GitHub Actions cron | Google Cloud Scheduler starts inference, a label refresh and training; GitHub cron removed | Cron started 4–9 h late, and the forecast must be out before 12:00 | B1 |
 | Inference start | GitHub Actions cron | Google Cloud Scheduler at 11:10 Berlin calls `workflow_dispatch`; runs before 10:00 are refused, runs after 12:00 are marked late | Only 5 % of scheduled runs started between 10:00 and 12:00 Berlin | MS2 E1 |
 | Stored features | Daily upsert | A row is frozen at 12:00 Berlin on D-1 and stores `fetched_at` | Training must see the row the forecast used | MS2 A1 |
 | Success criteria | PR-AUC ≥ 0.75, F1 ≥ best baseline + 0.10 | Still the goal and reported every run; models are promoted for now at PR-AUC ≥ 0.60 and F1 ≥ best baseline + 0.05 | The first model reached 0.62 and + 0.097 on the test year; without a lower gate nothing is served | |
