@@ -1,6 +1,8 @@
 # NegativeHours
 
 [![Daily pipeline](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/daily_pipeline.yml/badge.svg)](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/daily_pipeline.yml)
+[![Inference](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/inference.yml/badge.svg)](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/inference.yml)
+[![Weekly training](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/weekly_training.yml/badge.svg)](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/weekly_training.yml)
 [![CI](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/ci.yml/badge.svg)](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/actions/workflows/ci.yml)
 
 > Predict which hours of tomorrow will have a **negative day-ahead electricity
@@ -11,18 +13,20 @@
 **Target:** PR-AUC ≥ 0.75 · F1 ≥ best baseline + 0.10 (proposal). Promotion gate for
 now: PR-AUC ≥ 0.60 · F1 ≥ best baseline + 0.05.
 **Scope:** DE-LU bidding zone · hourly · 2024 to live
-**Status:** Milestone 3 in progress. Feature, training and inference pipelines are
-built; inference, label refresh and retraining are triggered by Google Cloud
-Scheduler (`docs/scheduling.md`). The first model was registered and the first
-scheduled forecast stored on 2026-12-03.
+**Status:** Milestone 3 done. Feature, training and inference pipelines run on a
+schedule: Google Cloud Scheduler starts inference, the label refresh and
+retraining (`docs/scheduling.md`). The first model was registered and the first
+scheduled forecast stored on 2026-12-03. MS3 summary: `docs/ms3_summary.pdf`.
 
 Changes to the original proposal are in [`docs/proposal_addendum.md`](docs/proposal_addendum.md).
 
 **Originality:** this is rare-event classification of negative hours for DE-LU;
-the decision is yes or no per hour before the auction closes. I looked for the KTH
-SE3 price regressors named in the MS1 editorial and could not identify them exactly.
-The closest work I found is Vanherpe (2026), a KTH thesis I checked from its
-abstract, which studies how weather forecast errors affect intraday prices in SE3.
+the decision is yes or no per hour before the auction closes. I checked the
+electricity price projects in the KTH ID2223 showcases that the MS2 editorial
+named (2022/23 to 2025/26); one 2024/25 repository is no longer public. All of
+them predict the price itself, as a daily average or per hour, for Swedish
+bidding zones. NegativeHours instead classifies each hour as negative or not,
+using only data known before the auction closes.
 
 ---
 
@@ -169,13 +173,19 @@ serving, which is training-serving skew.
 **Backfill coverage:** rows start at 2024-01-01, but archived forecasts start later.
 Solar, cloud and temperature forecasts begin on 2024-01-20 12:00 UTC, and 100 m wind
 on 2024-02-17 06:00 UTC. Earlier hours stay as NaN with `missing_weather` set, and
-MS3 training drops them.
+Training drops them.
 
 **Known limitations:** SMARD actuals may be revised after first publication, so
 backfilled rows can be slightly cleaner than live ones. Measured on 1,177 stored hours
 (2026-10-01 to 2026-11-18): 1 hour differs from a fresh reload.
 `available_at` comes from rules, so the leakage checks prove the rules were followed;
 `fetched_at` records when a row's data was really downloaded.
+
+**Open issue:** [#21](https://github.com/CorsinAI/MLOPS-Project-HSLU-HS-26/issues/21).
+On 2026-11-30 a feature run failed at the Hopsworks login: Hopsworks answered
+HTTP 400 after a timeout on its own side. The retry covers server errors (5xx),
+dropped connections and timeouts, but not a 400. The following runs succeeded
+and refreshed the data. This will be fixed before the final hand-in.
 
 ## Data sources and licences
 
@@ -301,7 +311,7 @@ and statistics off, so the client writes the tables directly and inserts start n
 Spark job. Reads go through the Feature Query Service. Creating the groups also
 created two `compute_stats` job definitions; neither has run.
 
-## Monitoring plan (MS3)
+## Monitoring plan
 
 Not built yet. Predictions are stored since the first inference run on
 2026-12-03, so the inputs exist. The plan:
