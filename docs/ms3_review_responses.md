@@ -81,7 +81,7 @@ and `git push origin ms2`.
 Status: Not yet.
 
 **E6 · Stubs.** Training and inference are built. `app/app.py` and the empty
-notebook remain.
+notebook are removed.
 Status: Partly. Commits 89022a9, cc0da98.
 
 **E7 · Originality line.** Owner: one README sentence, once the owner has

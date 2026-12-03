@@ -84,7 +84,7 @@ Below 0.2 the probabilities roughly match. Above 0.2 they run too high: hours
 scored 0.7 or more were negative 62 % of the time, at a mean score of 0.86.
 This is the expected effect of `scale_pos_weight`. The yes or no decision uses
 the threshold tuned on validation, so it is not affected. The probabilities
-are not calibrated yet; that is needed before the app shows them as
+are not calibrated yet; that is needed before they are shown as
 percentages.
 
 Every training run reports the same tables for its holdout (GitHub step summary

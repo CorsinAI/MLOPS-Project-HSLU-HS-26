@@ -102,7 +102,7 @@ autumn. It is weakest on weekdays (0.484) and at night (0.186, 36 negative
 hours). With `scale_pos_weight` the probabilities run too high above 0.2: mean
 0.077 against an observed rate of 0.054. The yes or no threshold is tuned on
 validation and is not affected; the probabilities are to be calibrated before
-the app shows them.
+they are shown.
 Status: Changed. Commit 89022a9. File: `docs/ms3_seasonality.md`.
 
 **Response to B3:** The feature workflows share one concurrency group and never
@@ -133,8 +133,10 @@ Status: Changed. File: `README.md`, "Monitoring plan".
 write the response.]
 Status: Not yet.
 
-**Response to E6 (stubs):** Training and inference are built. `app/app.py` and
-the notebook `notebooks/01_data_exploration.ipynb` remain.
+**Response to E6 (stubs):** Training and inference are built and run on a
+schedule. The dashboard placeholder `app/app.py` and the empty notebook
+`notebooks/01_data_exploration.ipynb` are removed. No stub is left in the
+repository or in a scheduled workflow.
 Status: Partly. Commits 89022a9, cc0da98.
 
 **Response to E7 (originality):** [OWNER: one sentence, after checking the four

@@ -244,7 +244,7 @@ Keys are passed at run time and are never part of the image.
 
 ```bash
 uv run --frozen pytest -v
-uv run --frozen ruff check src tests scripts app
+uv run --frozen ruff check src tests scripts
 ```
 
 Source tests use recorded API responses in `tests/fixtures`, never live calls.
@@ -343,5 +343,4 @@ src/neghour/
 └── pipelines/        feature, backfill, training, inference
 
 scripts/              store report, reload comparison, schedule report
-app/app.py            dashboard placeholder, not built yet
 ```
