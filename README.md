@@ -12,7 +12,8 @@
 now: PR-AUC ≥ 0.60 · F1 ≥ best baseline + 0.05 (decision #58).
 **Scope:** DE-LU bidding zone · hourly · 2024 to live
 **Status:** Milestone 3 in progress. Feature, training and inference pipelines are
-built; inference is triggered by Google Cloud Scheduler (decision #60, `docs/scheduling.md`).
+built; inference, label refresh and retraining are triggered by Google Cloud
+Scheduler (decisions #60, #63, `docs/scheduling.md`).
 
 Decisions and changes are logged in [`docs/ms2_decisions.md`](docs/ms2_decisions.md)
 (#1 to #44) and [`docs/ms3_decisions.md`](docs/ms3_decisions.md) (#45 on). Changes to the original proposal
@@ -59,7 +60,9 @@ flowchart TD
     IP --> FS
     GH[GitHub Actions<br/>daily cron, backfill, manual training] --> FP
     GH --> TP
-    TR[Trigger at about 10:05 Berlin<br/>not chosen yet] --> IP
+    TR[Google Cloud Scheduler<br/>inference 11:10, labels 13:30,<br/>training Sunday 15:00 Berlin] --> IP
+    TR --> FP
+    TR --> TP
 ```
 
 Live runs and backfills use the same code. The only difference is the date range.
@@ -253,8 +256,8 @@ Refresh them with `uv run --frozen python scripts/record_fixtures.py`.
 | Workflow | Trigger | Steps |
 |---|---|---|
 | `daily_pipeline.yml` | Cron 01:17, 05:17 and 12:17 UTC, or manual | Feature pipeline |
-| `inference.yml` | Cloud Scheduler 10:05 Berlin, or manual | Refresh day D, predict, store |
-| `weekly_training.yml` | Cloud Scheduler Sunday 03:00 Berlin, or manual | Retrain or evaluate |
+| `inference.yml` | Cloud Scheduler 11:10 Berlin, or manual | Refresh day D, predict, store |
+| `weekly_training.yml` | Cloud Scheduler Sunday 15:00 Berlin, or manual | Retrain or evaluate |
 | `backfill.yml` | Manual | Backfill, then a report on stored data |
 | `ci.yml` | Push to main, PR, or manual | Lock check, ruff, pytest, Docker build |
 | `check_hopsworks.yml` | Manual | Hopsworks round-trip check |
@@ -275,17 +278,17 @@ stores those labels the same day, not the next morning.
 Berlin, which cron cannot promise. `inference.yml` therefore has no cron and runs by
 `workflow_dispatch`. The pipeline refuses to start before the cut-off, stores
 `predicted_at` and `on_time`, and a late run never replaces an on-time prediction.
-Google Cloud Scheduler calls it at 10:05 Berlin, starts a label refresh at 13:30
-and retraining on Sundays (decision #60). Setup: `docs/scheduling.md`. MLflow tracks
-runs and models; it does not schedule.
+Google Cloud Scheduler calls it at 11:10 Berlin, starts a label refresh at 13:30
+and retraining on Sundays at 15:00 (decisions #60, #63). Setup: `docs/scheduling.md`.
+MLflow tracks runs and models; it does not schedule.
 
 **Overlaps and failures:** feature writers share one concurrency group and never
 cancel a running job. A failed scheduled feature run, and any failed inference or
 training run, opens a GitHub issue.
 
-**Secrets:** `HOPSWORKS_API_KEY`, and `DAGSHUB_TOKEN` for MLflow on DagsHub (not set
-yet; without it runs are logged locally). Locally they go in `.env`, which is
-gitignored.
+**Secrets:** `HOPSWORKS_API_KEY`, and `DAGSHUB_TOKEN` for MLflow on DagsHub (set
+on 2026-12-03; without it runs are logged locally). Locally they go in `.env`,
+which is gitignored.
 
 **Variable:** `HOPSWORKS_HOST` in GitHub Variables, the Hopsworks instance host. It
 is not a secret and is not hardcoded, so the code runs against any instance.

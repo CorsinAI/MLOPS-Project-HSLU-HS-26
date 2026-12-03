@@ -20,10 +20,11 @@ predicts from it. Each row stores `fetched_at`, the time its sources were
 downloaded, so a row rebuilt later (for example by a backfill) is visible as
 such. Labels are still refreshed. Measured: stored version 1 against a fresh
 reload for 2026-10-01 to 2026-11-18 differs in 1 of 1,177 hours (0.1 %).
-Status: Changed in code. Live once features version 2 is backfilled (one write of
-about 25,500 rows, not run yet). Commits ad1389a, 9125671. Files:
+Features version 2 was backfilled on 2026-11-26: 25,488 feature rows, 0 rows
+after the cut-off.
+Status: Changed. Commits ad1389a, 9125671. Files:
 `src/neghour/pipelines/feature_pipeline.py`, `scripts/compare_reload.py`,
-decisions #45, #46.
+decisions #45, #46, #61.
 
 **E1 · A forecast before 12:00 needs a start time you control (also A2, B2).**
 Measured from the GitHub run history: of 83 scheduled runs (2026-10-02 to
@@ -32,12 +33,13 @@ Measured from the GitHub run history: of 83 scheduled runs (2026-10-02 to
 by `workflow_dispatch`, refuses to start before the cut-off, stores
 `predicted_at` and `on_time`, and a late run never replaces an on-time
 prediction. The feature step summary logs each run's real start time.
-Scheduler chosen: Google Cloud Scheduler calls inference at 10:05 Berlin, the
-label refresh at 13:30 and retraining on Sundays (decision #60). It still has
-to be set up in Google Cloud (`docs/scheduling.md`).
-Status: Partly, Changed once the jobs run. Commits 9125671, cc0da98. Files:
+Scheduler chosen: Google Cloud Scheduler calls inference at 11:10 Berlin, the
+label refresh at 13:30 and retraining on Sundays at 15:00 (decisions #60, #63).
+The three jobs were created on 2026-12-03.
+Status: Changed. Commits 9125671, cc0da98. Files:
 `scripts/schedule_report.py`, `src/neghour/pipelines/inference_pipeline.py`,
-`.github/workflows/inference.yml`, `docs/scheduling.md`, decisions #47, #48, #60.
+`.github/workflows/inference.yml`, `docs/scheduling.md`, decisions #47, #48, #60,
+#63.
 
 **E8 · Seasonality (MS1 E2).** Training reports PR-AUC and recall per season,
 day and night, weekday and weekend, for LightGBM and both baselines, plus a
