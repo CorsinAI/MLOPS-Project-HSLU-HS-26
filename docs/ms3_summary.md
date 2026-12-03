@@ -13,8 +13,9 @@ Corsin Hidber · HSLU MLOps HS26 · `CorsinAI/MLOPS-Project-HSLU-HS-26`
 - Training fits LightGBM on a rolling window (364 days train, 56 validation, 56
   holdout), scores it against two baselines (same hour D-1 and D-7), and
   registers it in the Hopsworks Model Registry only if it passes the promotion
-  gate. Runs are logged to MLflow on DagsHub from the next training run on.
-- The first run on GitHub (47075401569) registered `neghour_lgbm` version 2.
+  gate. Runs are logged to MLflow on DagsHub.
+- The first run on GitHub (47075401569) registered `neghour_lgbm` version 2;
+  the first run logged to DagsHub (47220688728) registered version 3.
 - Inference rebuilds tomorrow's features after the 10:00 cut-off, predicts every
   hour and stores `predicted_at` and `on_time`. The first scheduled run (47089147906)
   stored 24 on-time predictions for 2026-12-04. It ran at 11:45, not 11:10,
@@ -93,8 +94,8 @@ the drift, which is named as a monitoring signal. Monitoring is not built yet.
 
 **E5 · Smaller steps, own the design — Partly** · I understand and will prepare appropriately.
 
-**A3 · No ms2 tag — [OWNER: Changed once pushed]**, also B4 · [OWNER: tag
-8d0e0c6 as `ms2` and push it.]
+**A3 · No ms2 tag — Changed** (tag `ms2`), also B4 · The MS2 hand-in commit
+8d0e0c6 is tagged `ms2`; this hand-in is tagged `ms3`.
 
 **E6 · Stubs — Changed** (89022a9, cc0da98, 888d265) · Training and inference
 are built and scheduled. The dashboard placeholder and the empty notebook are
