@@ -82,7 +82,7 @@ Status: Not yet.
 
 **E6 · Stubs.** Training and inference are built. `app/app.py` and the empty
 notebook are removed.
-Status: Partly. Commits 89022a9, cc0da98.
+Status: Changed. Commits 89022a9, cc0da98, 888d265.
 
 **E7 · Originality line.** Owner: one README sentence, once the owner has
 checked the four KTH ID2223 projects the editors named.

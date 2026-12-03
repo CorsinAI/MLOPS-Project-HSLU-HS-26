@@ -137,7 +137,7 @@ Status: Not yet.
 schedule. The dashboard placeholder `app/app.py` and the empty notebook
 `notebooks/01_data_exploration.ipynb` are removed. No stub is left in the
 repository or in a scheduled workflow.
-Status: Partly. Commits 89022a9, cc0da98.
+Status: Changed. Commits 89022a9, cc0da98, 888d265.
 
 **Response to E7 (originality):** [OWNER: one sentence, after checking the four
 KTH ID2223 projects the editors named.]
