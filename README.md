@@ -320,7 +320,8 @@ Not built yet. Predictions are stored since the first inference run on
   (`on_time` in the predictions group).
 - **Calibration:** mean predicted probability against the observed rate. On the
   test year the probabilities ran too high: mean 0.077 against an observed
-  rate of 0.054.
+  rate of 0.054. Scores per season, day and night, weekday and weekend, and
+  the calibration table: `docs/ms3_seasonality.md`.
 
 ## Repository
 

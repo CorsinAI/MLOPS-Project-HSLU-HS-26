@@ -45,8 +45,9 @@ calibration table. On the test year (Jul 2025 to Jun 2026), LightGBM recall is
 NaiveYesterday. Winter has 9 negative hours and night 36, so winter is counted,
 not scored. Probabilities run too high: mean 0.077 against an observed rate of
 0.054.
+Full tables, rerun on 2026-12-03 with the same scores: `docs/ms3_seasonality.md`.
 Status: Changed. Commit 89022a9. Files:
-`src/neghour/pipelines/training_pipeline.py`.
+`src/neghour/pipelines/training_pipeline.py`, `docs/ms3_seasonality.md`.
 
 ## Should
 

@@ -19,6 +19,7 @@ Start with `docs/ms3_summary.md`, then these key files:
 5. **Frozen feature rows:** `src/neghour/pipelines/feature_pipeline.py`
 6. **Scheduling:** `docs/scheduling.md`
 7. **Changes to the proposal:** `docs/proposal_addendum.md`
+8. **Seasonality and calibration (E8):** `docs/ms3_seasonality.md`
 
 ### What works now
 
@@ -89,12 +90,20 @@ Scheduler calls it by `workflow_dispatch` at 11:10 Berlin. The pipeline refuses
 to start before the cut-off and marks a prediction after 12:00 as late.
 Status: Changed. Commits 9125671, cc0da98.
 
-**Response to E8 (seasonality):** Training reports PR-AUC and recall per season,
-day and night, weekday and weekend, for LightGBM and both baselines. On the test
-year, LightGBM recall is 0.76 to 0.91 in spring, summer and autumn against 0.37
-to 0.60 for NaiveYesterday. Winter has 9 negative hours, so it is counted, not
-scored. A calibration table shows that probabilities run too high.
-Status: Changed. Commit 89022a9.
+**Response to E8 (seasonality):** Every training run reports PR-AUC and recall
+per season, day (08:00 to 17:59 Berlin) and night, weekday and weekend, for
+LightGBM and both baselines, plus a calibration table. The full test-year
+result (Jul 2025 to Jun 2026) and how to rerun it are in
+`docs/ms3_seasonality.md`. Negative hours occur mostly in daytime (439 of 475),
+in spring (233) and at weekends (11.3 % of hours against 3.1 % on weekdays);
+winter has 9, so it is counted, not scored. LightGBM has the highest PR-AUC in
+every scored segment, for example 0.640 against 0.162 (NaiveYesterday) in
+autumn. It is weakest on weekdays (0.484) and at night (0.186, 36 negative
+hours). With `scale_pos_weight` the probabilities run too high above 0.2: mean
+0.077 against an observed rate of 0.054. The yes or no threshold is tuned on
+validation and is not affected; the probabilities are to be calibrated before
+the app shows them.
+Status: Changed. Commit 89022a9. File: `docs/ms3_seasonality.md`.
 
 **Response to B3:** The feature workflows share one concurrency group and never
 cancel a running job.
