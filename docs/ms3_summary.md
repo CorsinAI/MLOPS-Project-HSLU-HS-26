@@ -1,147 +1,105 @@
-# NegativeHours: Milestone 3 summary
+# MS3 Summary — NegativeHours
 
-Corsin Hidber · HSLU MLOps HS26 · Repo: `CorsinAI/MLOPS-Project-HSLU-HS-26`
+Corsin Hidber · HSLU MLOps HS26 · `CorsinAI/MLOPS-Project-HSLU-HS-26`
 
-> **DRAFT written with Claude Code on 2026-12-03.** Facts are taken from the repo,
-> the owner's decision notes and the GitHub run history. Every `[OWNER: ...]` marks a part
-> only the owner can write or confirm. Remove this box before the hand-in.
+<!--
+DRAFT written with Claude Code on 2026-12-03, structured after the official
+Milestone Summary Guide (max. 2 pages, two sections, one numbered entry per
+review point). Facts come from the repo and the GitHub run history. Every
+[OWNER: ...] is a part only the owner can write or confirm. Rewrite section 1
+in your own words before the hand-in. This comment does not appear in the PDF.
+Build: scripts/build_summary.sh ms3_summary
+-->
 
-## 1. Summary of the milestone
+## 1 What I achieved in this milestone
 
-### What a reviewer should look at first
+**What works now that did not before**
 
-Start with `docs/ms3_summary.md`, then these key files:
+- Training, inference and the feature pipeline run on a schedule and share one
+  code base. Google Cloud Scheduler starts inference daily at 11:10 Berlin, the
+  label refresh at 13:30 and retraining on Sundays at 15:00. GitHub cron is no
+  longer used.
+- Training fits LightGBM on a rolling window (364 days train, 56 validation, 56
+  holdout), scores it against two baselines (same hour D-1 and D-7), and
+  registers it in the Hopsworks Model Registry only if it passes the promotion
+  gate. Runs are logged to MLflow on DagsHub.
+- The first run on GitHub (47075401569) registered `neghour_lgbm` version 2.
+- Inference rebuilds tomorrow's features after the 10:00 cut-off, predicts every
+  hour and stores `predicted_at` and `on_time`. The first scheduled run (47089147906)
+  stored 24 on-time predictions for 2026-12-04.
 
-1. **Training:** `src/neghour/pipelines/training_pipeline.py`, `.github/workflows/weekly_training.yml`
-2. **Models and baselines:** `src/neghour/models/lgbm_model.py`, `src/neghour/models/baselines.py`
-3. **Registry and tracking:** `src/neghour/models/registry.py`, `src/neghour/tracking.py`
-4. **Inference:** `src/neghour/pipelines/inference_pipeline.py`, `.github/workflows/inference.yml`
-5. **Frozen feature rows:** `src/neghour/pipelines/feature_pipeline.py`
-6. **Scheduling:** `docs/scheduling.md`
-7. **Changes to the proposal:** `docs/proposal_addendum.md`
-8. **Seasonality and calibration (E8):** `docs/ms3_seasonality.md`
+**Key decisions, and why**
 
-### What works now
+- Feature rows are frozen at gate closure (12:00 Berlin on D-1) and store
+  `fetched_at`, so training sees the row the forecast used.
+- Rolling window with weekly retraining; the test year is used once, not for
+  model choice. In quiet seasons validation and holdout grow until each holds 20
+  negative hours.
+- Promotion gate for now: PR-AUC ≥ 0.60 and F1 ≥ best baseline + 0.05. The
+  proposal targets (0.75, + 0.10) stay the goal and are reported every run.
+- Cloud Scheduler instead of cron, because cron started runs hours late.
 
-Three pipelines run on GitHub Actions and share one code base: features,
-training and inference. Google Cloud Scheduler starts inference every day at
-11:10 Berlin, a label refresh at 13:30, and retraining on Sundays at 15:00. The
-GitHub cron of the feature pipeline was removed on 2026-12-03, after the first
-runs from Cloud Scheduler, so no workflow depends on GitHub cron any more.
+**Look at first:** `src/neghour/pipelines/training_pipeline.py`,
+`src/neghour/pipelines/inference_pipeline.py`, `docs/scheduling.md`,
+`docs/ms3_seasonality.md`, `docs/proposal_addendum.md`.
 
-The training pipeline trains LightGBM on a rolling window: 364 days to train, 56
-for early stopping and the threshold, and the newest 56 days as a holdout. The
-holdout decides promotion. It scores LightGBM against two baselines (same hour
-yesterday, same hour last week) and reports scores per season, day and night,
-weekday and weekend. A promoted model is registered in the Hopsworks Model
-Registry. Runs are logged to MLflow on DagsHub; the secret for that was set on
-2026-12-03, after the first run, so the next training run is the first one there.
+**What it cost**
 
-The first training run on GitHub (run 47075401569, 2026-12-03) registered
-`neghour_lgbm` version 2. On its holdout LightGBM reached PR-AUC 0.930 and F1
-0.766; the best baseline reached F1 0.333.
+- Features version 1 had to be replaced: version 2 was backfilled from
+  2024-01-01 (25,488 rows).
+- The test year misses both proposal targets narrowly: PR-AUC 0.622, F1 margin +0.097.
+  The first holdout held only 20 negative hours, so its PR-AUC of 0.930
+  proves little.
+- Probabilities run too high (mean 0.077 against 0.054 observed). Monitoring is
+  planned, not built. SMARD has no prices for 2026-11-21, so that day has no
+  label.
 
-Inference rebuilds tomorrow's features after the 10:00 cut-off, predicts every
-hour, and stores the result in `neghour_predictions` with `predicted_at` and
-`on_time`. It refuses to start before the cut-off, and a late run never replaces
-an on-time prediction.
-The first inference run started by Cloud Scheduler (run 47089147906, 2026-12-03)
-started at 11:45 Berlin and finished at 11:47. It used `neghour_lgbm` version 2,
-stored 24 predictions for 2026-12-04, all on time and without missing inputs, and
-predicted no negative hour. The first label refresh started by Cloud Scheduler
-(run 47106208754) started at 13:30 Berlin the same day.
+## 2 Response to MS2 reviews
 
-### Key decisions
+**A1 · Stored rows are rewritten after the cut-off — Changed** (ad1389a,
+9125671), also B1 · A feature row for day D is frozen at gate closure, 12:00
+Berlin on D-1, not at 10:00, because inference rebuilds it between 10:00 and
+12:00 and predicts from it. Each row stores `fetched_at`. Stored against
+reloaded values differ in 1 of 1,177 hours (`scripts/compare_reload.py`).
 
-- **Frozen rows:** a feature row for day D is frozen at gate closure, 12:00 Berlin
-  on D-1, and stores `fetched_at`. Training sees the row the forecast used.
-- **Rolling window:** retraining uses recent data; the test year is used once.
-- **Quiet seasons:** validation and holdout grow a week at a time until each holds
-  20 negative hours.
-- **Promotion gate:** PR-AUC ≥ 0.60 and F1 ≥ best baseline + 0.05 for now. The
-  proposal targets (0.75 and + 0.10) stay the goal and are reported every run.
-- **Scheduler:** Google Cloud Scheduler, because GitHub cron started runs hours
-  late.
-- **Imbalance:** `scale_pos_weight`, no upsampling.
+**E1 · A start time you control — Changed** (9125671, cc0da98, 8d46b2d), also
+A2, B2 · Of 83 cron runs, 22 % started before 10:00 Berlin and 5 % between
+10:00 and 12:00 (`scripts/schedule_report.py`). Cloud Scheduler now starts
+inference at 11:10 (`docs/scheduling.md`). It refuses to start before the
+cut-off and marks a forecast after 12:00 as late.
 
-**Known limits:** the out-of-time evaluation on the test year (Jul 2025 to Jun
-2026) gave PR-AUC 0.622 and an F1 margin of + 0.097, so both proposal targets
-are missed narrowly. The holdout of the first GitHub run held only 20
-negative hours, so its scores (PR-AUC 0.930) are not evidence that the targets
-are reached. Probabilities run too high: mean 0.077 against an observed
-rate of 0.054. Monitoring is planned, not built. The E3 vintage comparison
-is not done. SMARD has no prices for 2026-11-21, so that day has no label.
+**E8 · Seasonality — Changed** (89022a9, d47bb69) · Every run reports PR-AUC and
+recall per season, day and night, weekday and weekend, against both baselines.
+LightGBM has the highest PR-AUC in every scored segment; it is weakest on
+weekdays and at night. Probabilities run too high above 0.2; the threshold is
+not affected. Tables and rerun: `docs/ms3_seasonality.md`.
 
-## 2. Response to reviews
+**B3 · Runs can overlap — Changed** (63857f5) · Feature workflows share one
+concurrency group and never cancel a running job.
 
-Working notes for each point are in `docs/ms3_review_responses.md`.
+**E2 · Visible failures, wider retries — Changed** (22b1e2e, 63857f5) · Hopsworks
+calls retry on server errors, dropped connections, timeouts and I/O errors. A
+failed run opens a GitHub issue; the README has badges.
 
-**Response to A1 (also B1):** A stored feature row for day D is frozen at gate
-closure, 12:00 Berlin on D-1, and never rewritten after that. Gate closure is
-the reference because inference rebuilds the row between 10:00 and 12:00 and
-predicts from it. Each row stores `fetched_at`, so a row rebuilt later is visible.
-Stored version 1 against a fresh reload differs in 1 of 1,177 hours (0.1 %).
-Features version 2 was backfilled: 25,488 rows, 0 after the cut-off.
-Status: Changed. Commits ad1389a, 9125671.
-
-**Response to E1 (also A2, B2):** Of 83 scheduled GitHub runs, only 5 % started
-between 10:00 and 12:00 Berlin. Inference therefore has no cron. Google Cloud
-Scheduler calls it by `workflow_dispatch` at 11:10 Berlin. The pipeline refuses
-to start before the cut-off and marks a prediction after 12:00 as late.
-Status: Changed. Commits 9125671, cc0da98.
-
-**Response to E8 (seasonality):** Every training run reports PR-AUC and recall
-per season, day (08:00 to 17:59 Berlin) and night, weekday and weekend, for
-LightGBM and both baselines, plus a calibration table. The full test-year
-result (Jul 2025 to Jun 2026) and how to rerun it are in
-`docs/ms3_seasonality.md`. Negative hours occur mostly in daytime (439 of 475),
-in spring (233) and at weekends (11.3 % of hours against 3.1 % on weekdays);
-winter has 9, so it is counted, not scored. LightGBM has the highest PR-AUC in
-every scored segment, for example 0.640 against 0.162 (NaiveYesterday) in
-autumn. It is weakest on weekdays (0.484) and at night (0.186, 36 negative
-hours). With `scale_pos_weight` the probabilities run too high above 0.2: mean
-0.077 against an observed rate of 0.054. The yes or no threshold is tuned on
-validation and is not affected; the probabilities are to be calibrated before
-they are shown.
-Status: Changed. Commit 89022a9. File: `docs/ms3_seasonality.md`.
-
-**Response to B3:** The feature workflows share one concurrency group and never
-cancel a running job.
-Status: Changed. Commit 63857f5.
-
-**Response to E2 (failures):** Hopsworks calls retry on server errors, dropped
-connections, timeouts and storage I/O errors. A failed run opens a GitHub issue.
-The README shows status badges.
-Status: Changed. Commits 22b1e2e, 63857f5.
-
-**Response to E3 (forecast vintage):** Building the full architecture took
-priority over optimising the model. The comparison of `_previous_day1` and
+**E3 · Cost of the forecast vintage — Not yet** · Building the full architecture
+took priority over optimising the model. The comparison of `_previous_day1` and
 `_previous_day2`, on the hours where `_previous_day1` is safe, will follow
 together with the model improvements once the orchestration is complete.
-Status: Not yet.
 
-**Response to E4 (proxy drift):** Capacities stay fixed, so nothing is
-fitted and nothing can leak. Weekly retraining on recent data limits the
-drift, and the drift of the proxy is named as a monitoring signal. Monitoring
-is not built yet.
-Status: Changed. File: `README.md`, "Monitoring plan".
+**E4 · The proxy drifts — Changed** (`README.md`, "Monitoring plan") · Capacities
+stay fixed, so nothing is fitted and nothing can leak. Weekly retraining limits
+the drift, which is named as a monitoring signal. Monitoring is not built yet.
 
-**Response to E5 (smaller steps, own the design):** [OWNER: own words.]
+**E5 · Smaller steps, own the design — [OWNER: status]** · [OWNER: own words.]
 
-**Response to A3 (ms2 tag, also B4):** [OWNER: run
-`git tag -a ms2 8d0e0c6 -m "MS2 hand-in"` and `git push origin ms2`, then
-write the response.]
-Status: Not yet.
+**A3 · No ms2 tag — [OWNER: Changed once pushed]**, also B4 · [OWNER: tag
+8d0e0c6 as `ms2` and push it.]
 
-**Response to E6 (stubs):** Training and inference are built and run on a
-schedule. The dashboard placeholder `app/app.py` and the empty notebook
-`notebooks/01_data_exploration.ipynb` are removed. No stub is left in the
-repository or in a scheduled workflow.
-Status: Changed. Commits 89022a9, cc0da98, 888d265.
+**E6 · Stubs — Changed** (89022a9, cc0da98, 888d265) · Training and inference
+are built and scheduled. The dashboard placeholder and the empty notebook are
+removed.
 
-**Response to E7 (originality):** [OWNER: one sentence, after checking the four
-KTH ID2223 projects the editors named.]
-Status: Not yet.
+**E7 · Originality line — [OWNER: status]** · [OWNER: one README sentence, once
+the KTH ID2223 projects are checked.]
 
-[OWNER: check this list against the official MS3 brief and add anything it asks
-for that is missing here.]
+[OWNER: add every point from reviews A and B that the editorial does not list.]

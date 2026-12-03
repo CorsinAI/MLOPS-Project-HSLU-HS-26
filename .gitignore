@@ -49,3 +49,6 @@ CLAUDE.md
 
 # Decision logs stay local
 docs/*decisions*.md
+
+# Course documents stay outside the repo
+MLOps_HS26_*.pdf
