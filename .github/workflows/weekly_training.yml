@@ -1,7 +1,7 @@
 name: Weekly training
 
-# Started by Google Cloud Scheduler on Sundays at 15:00 Berlin (decisions #60, #63),
-# or by hand. The GitHub cron below stays off so training runs once a week.
+# Started by Google Cloud Scheduler on Sundays at 15:00 Berlin
+# (docs/scheduling.md), or by hand. The GitHub cron below stays off so training runs once a week.
 on:
   # schedule:
   #   - cron: "0 2 * * 0"   # Sunday 02:00 UTC

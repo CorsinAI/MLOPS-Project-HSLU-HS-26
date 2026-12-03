@@ -3,8 +3,8 @@ name: Inference
 # Predicts every hour of Berlin tomorrow. Must start after 10:00 and finish
 # before 12:00 Berlin. GitHub cron starts this repo's jobs hours late, so there
 # is no cron here: Google Cloud Scheduler calls workflow_dispatch at 11:10
-# Berlin (decisions #60, #63, docs/scheduling.md), or it is started by hand. The pipeline refuses to start before
-# the cut-off and marks a prediction made after 12:00 as late.
+# Berlin (docs/scheduling.md), or it is started by hand. The pipeline refuses
+# to start before the cut-off and marks a prediction made after 12:00 as late.
 on:
   workflow_dispatch:
     inputs:

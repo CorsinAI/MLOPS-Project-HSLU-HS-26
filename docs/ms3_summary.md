@@ -3,7 +3,7 @@
 Corsin Hidber · HSLU MLOps HS26 · Repo: `CorsinAI/MLOPS-Project-HSLU-HS-26`
 
 > **DRAFT written with Claude Code on 2026-12-03.** Facts are taken from the repo,
-> the decision log and the GitHub run history. Every `[OWNER: ...]` marks a part
+> the owner's decision notes and the GitHub run history. Every `[OWNER: ...]` marks a part
 > only the owner can write or confirm. Remove this box before the hand-in.
 
 ## 1. Summary of the milestone
@@ -16,9 +16,9 @@ Start with `docs/ms3_summary.md`, then these key files:
 2. **Models and baselines:** `src/neghour/models/lgbm_model.py`, `src/neghour/models/baselines.py`
 3. **Registry and tracking:** `src/neghour/models/registry.py`, `src/neghour/tracking.py`
 4. **Inference:** `src/neghour/pipelines/inference_pipeline.py`, `.github/workflows/inference.yml`
-5. **Frozen feature rows:** `src/neghour/pipelines/feature_pipeline.py` (decision #45)
+5. **Frozen feature rows:** `src/neghour/pipelines/feature_pipeline.py`
 6. **Scheduling:** `docs/scheduling.md`
-7. **Decisions:** `docs/ms3_decisions.md` (#45 on)
+7. **Changes to the proposal:** `docs/proposal_addendum.md`
 
 ### What works now
 
@@ -46,29 +46,29 @@ an on-time prediction.
 The first inference run started by Cloud Scheduler (run 47089147906, 2026-12-03)
 started at 11:45 Berlin and finished at 11:47. It used `neghour_lgbm` version 2,
 stored 24 predictions for 2026-12-04, all on time and without missing inputs, and
-predicted no negative hour.
+predicted no negative hour. The first label refresh started by Cloud Scheduler
+(run 47106208754) started at 13:30 Berlin the same day.
 
 ### Key decisions
 
 - **Frozen rows:** a feature row for day D is frozen at gate closure, 12:00 Berlin
-  on D-1, and stores `fetched_at`. Training sees the row the forecast used (#45).
-- **Rolling window:** retraining uses recent data; the test year is used once (#37,
-  #49, #51).
+  on D-1, and stores `fetched_at`. Training sees the row the forecast used.
+- **Rolling window:** retraining uses recent data; the test year is used once.
 - **Quiet seasons:** validation and holdout grow a week at a time until each holds
-  20 negative hours (#59).
+  20 negative hours.
 - **Promotion gate:** PR-AUC ≥ 0.60 and F1 ≥ best baseline + 0.05 for now. The
-  proposal targets (0.75 and + 0.10) stay the goal and are reported every run (#58).
+  proposal targets (0.75 and + 0.10) stay the goal and are reported every run.
 - **Scheduler:** Google Cloud Scheduler, because GitHub cron started runs hours
-  late (#47, #60, #63).
+  late.
 - **Imbalance:** `scale_pos_weight`, no upsampling.
 
 **Known limits:** the out-of-time evaluation on the test year (Jul 2025 to Jun
 2026) gave PR-AUC 0.622 and an F1 margin of + 0.097, so both proposal targets
-are missed narrowly (#51). The holdout of the first GitHub run held only 20
+are missed narrowly. The holdout of the first GitHub run held only 20
 negative hours, so its scores (PR-AUC 0.930) are not evidence that the targets
-are reached (#62). Probabilities run too high: mean 0.077 against an observed
-rate of 0.054 (#52). Monitoring is planned, not built. The E3 vintage comparison
-is not done. SMARD has no prices for 2026-11-21, so that day has no label (#61).
+are reached. Probabilities run too high: mean 0.077 against an observed
+rate of 0.054. Monitoring is planned, not built. The E3 vintage comparison
+is not done. SMARD has no prices for 2026-11-21, so that day has no label.
 
 ## 2. Response to reviews
 
@@ -80,20 +80,20 @@ the reference because inference rebuilds the row between 10:00 and 12:00 and
 predicts from it. Each row stores `fetched_at`, so a row rebuilt later is visible.
 Stored version 1 against a fresh reload differs in 1 of 1,177 hours (0.1 %).
 Features version 2 was backfilled: 25,488 rows, 0 after the cut-off.
-Status: Changed. Commits ad1389a, 9125671. Decisions #45, #46, #61.
+Status: Changed. Commits ad1389a, 9125671.
 
 **Response to E1 (also A2, B2):** Of 83 scheduled GitHub runs, only 5 % started
 between 10:00 and 12:00 Berlin. Inference therefore has no cron. Google Cloud
 Scheduler calls it by `workflow_dispatch` at 11:10 Berlin. The pipeline refuses
 to start before the cut-off and marks a prediction after 12:00 as late.
-Status: Changed. Commits 9125671, cc0da98. Decisions #47, #48, #60, #63.
+Status: Changed. Commits 9125671, cc0da98.
 
 **Response to E8 (seasonality):** Training reports PR-AUC and recall per season,
 day and night, weekday and weekend, for LightGBM and both baselines. On the test
 year, LightGBM recall is 0.76 to 0.91 in spring, summer and autumn against 0.37
 to 0.60 for NaiveYesterday. Winter has 9 negative hours, so it is counted, not
 scored. A calibration table shows that probabilities run too high.
-Status: Changed. Commit 89022a9. Decisions #50 to #52.
+Status: Changed. Commit 89022a9.
 
 **Response to B3:** The feature workflows share one concurrency group and never
 cancel a running job.
@@ -110,7 +110,7 @@ Status: Not yet.
 
 **Response to E4 (proxy drift):** Capacities stay fixed; the drift of the
 residual-load proxy is a monitoring signal.
-Status: Changed. Decision #57.
+Status: Changed. File: `README.md`, "Monitoring plan".
 
 **Response to E5 (smaller steps, own the design):** [OWNER: own words.]
 

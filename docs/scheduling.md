@@ -1,6 +1,6 @@
 # Scheduling with Google Cloud Scheduler
 
-GitHub cron starts this repo's jobs hours late (decision #47). Google Cloud
+GitHub cron starts this repo's jobs hours late (`scripts/schedule_report.py`). Google Cloud
 Scheduler fires on time and in the Europe/Berlin time zone, so the clock change
 needs no second cron line. It does not run any code itself: at the set time it
 sends one HTTP request to GitHub, which starts the workflow by
@@ -19,7 +19,7 @@ month. A billing account is required.
 | `neghour-training` | Sunday 15:00 | `weekly_training.yml` | Weekly retraining, after the labels of the day are stored |
 
 The jobs live in the Google Cloud project `negative-hour`, region `europe-west6`.
-They were created on 2026-12-03 (decision #63).
+They were created on 2026-12-03.
 
 The GitHub cron of `daily_pipeline.yml` stays on as a backup for features and
 labels. Inference rebuilds the day's features itself, so it does not depend on
@@ -31,7 +31,7 @@ the morning cron runs.
    tokens → Generate. Repository access: only
    `CorsinAI/MLOPS-Project-HSLU-HS-26`. Permissions: Actions, read and write.
    Pick an expiry date after the exam and note it; jobs fail once it expires.
-   Without "Actions: Read and write" GitHub answers 403 (decision #64).
+   Without "Actions: Read and write" GitHub answers 403.
 2. **Google Cloud.** Create or pick a project, link the billing account, and
    enable the Cloud Scheduler API.
 3. **Create the jobs.** In Cloud Shell, set the token once and run the three

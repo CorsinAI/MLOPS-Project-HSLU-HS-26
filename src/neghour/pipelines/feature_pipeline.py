@@ -5,7 +5,7 @@ The daily run rebuilds Berlin today - 7 days through Berlin tomorrow, so missed
 days repair themselves and labels of past days stay fresh. Feature values are
 selected by timestamp, so a late run computes the same features as an on-time run.
 
-Frozen rows (decision #45): the stored feature row for day D is the row as it
+Frozen rows: the stored feature row for day D is the row as it
 stood at gate closure, 12:00 Berlin on D-1, when the forecast for D must be out.
 After that a stored row is never rewritten, complete or not, so training sees
 what serving saw. Only the decision whether to write depends on the clock, never

@@ -9,15 +9,14 @@
 
 **Author:** Corsin Hidber · HSLU MLOps HS26
 **Target:** PR-AUC ≥ 0.75 · F1 ≥ best baseline + 0.10 (proposal). Promotion gate for
-now: PR-AUC ≥ 0.60 · F1 ≥ best baseline + 0.05 (decision #58).
+now: PR-AUC ≥ 0.60 · F1 ≥ best baseline + 0.05.
 **Scope:** DE-LU bidding zone · hourly · 2024 to live
 **Status:** Milestone 3 in progress. Feature, training and inference pipelines are
 built; inference, label refresh and retraining are triggered by Google Cloud
-Scheduler (decisions #60, #63, `docs/scheduling.md`).
+Scheduler (`docs/scheduling.md`). The first model was registered and the first
+scheduled forecast stored on 2026-12-03.
 
-Decisions and changes are logged in [`docs/ms2_decisions.md`](docs/ms2_decisions.md)
-(#1 to #44) and [`docs/ms3_decisions.md`](docs/ms3_decisions.md) (#45 on). Changes to the original proposal
-are in [`docs/proposal_addendum.md`](docs/proposal_addendum.md).
+Changes to the original proposal are in [`docs/proposal_addendum.md`](docs/proposal_addendum.md).
 
 **Originality:** this is rare-event classification of negative hours for DE-LU;
 the decision is yes or no per hour before the auction closes. I looked for the KTH
@@ -144,7 +143,7 @@ as Assumption Day in much of Bavaria, are not counted.
 
 ### Class imbalance
 
-About 6 % of hours are negative. MS3 will use `scale_pos_weight`, not upsampling.
+About 6 % of hours are negative. Training uses `scale_pos_weight`, not upsampling.
 Upsampling would change the class balance the model sees in training but not in
 serving, which is training-serving skew.
 
@@ -155,7 +154,7 @@ serving, which is training-serving skew.
 - Values are never carried forward. A copied forecast or price would be invented
   data that looks real.
 - A stored feature row for day D is frozen at gate closure, 12:00 Berlin on D-1,
-  and is never rewritten after that, complete or not (decision #45). Training
+  and is never rewritten after that, complete or not. Training
   therefore sees the row the forecast used. A day that was never stored can still
   be written later; its `fetched_at` after gate closure marks it as rebuilt.
   Labels are refreshed by every run.
@@ -174,7 +173,7 @@ MS3 training drops them.
 
 **Known limitations:** SMARD actuals may be revised after first publication, so
 backfilled rows can be slightly cleaner than live ones. Measured on 1,177 stored hours
-(2026-10-01 to 2026-11-18): 1 hour differs from a fresh reload (decision #46).
+(2026-10-01 to 2026-11-18): 1 hour differs from a fresh reload.
 `available_at` comes from rules, so the leakage checks prove the rules were followed;
 `fetched_at` records when a row's data was really downloaded.
 
@@ -255,7 +254,7 @@ Refresh them with `uv run --frozen python scripts/record_fixtures.py`.
 
 | Workflow | Trigger | Steps |
 |---|---|---|
-| `daily_pipeline.yml` | Cron 01:17, 05:17 and 12:17 UTC, or manual | Feature pipeline |
+| `daily_pipeline.yml` | Cron 01:17, 05:17 and 12:17 UTC, Cloud Scheduler 13:30 Berlin, or manual | Feature pipeline |
 | `inference.yml` | Cloud Scheduler 11:10 Berlin, or manual | Refresh day D, predict, store |
 | `weekly_training.yml` | Cloud Scheduler Sunday 15:00 Berlin, or manual | Retrain or evaluate |
 | `backfill.yml` | Manual | Backfill, then a report on stored data |
@@ -265,9 +264,9 @@ Refresh them with `uv run --frozen python scripts/record_fixtures.py`.
 
 GitHub cron is in UTC and starts this repo's jobs hours late. Of 83 scheduled runs
 between 2026-10-02 and 2026-11-26, 22 % started before 10:00 Berlin and 5 % between
-10:00 and 12:00 (decision #47, `scripts/schedule_report.py`). Feature values are
-selected by timestamp, so a late run computes the same values. Since decision #45 a
-run after 12:00 Berlin no longer rewrites tomorrow's stored row; it only fills a
+10:00 and 12:00 (`scripts/schedule_report.py`). Feature values are
+selected by timestamp, so a late run computes the same values. Rows are frozen at gate
+closure, so a run after 12:00 Berlin no longer rewrites tomorrow's stored row; it only fills a
 day that was never stored, and refreshes labels.
 
 A third slot at 12:17 UTC (13:17 CET, 14:17 CEST) refreshes labels. The auction
@@ -279,7 +278,7 @@ Berlin, which cron cannot promise. `inference.yml` therefore has no cron and run
 `workflow_dispatch`. The pipeline refuses to start before the cut-off, stores
 `predicted_at` and `on_time`, and a late run never replaces an on-time prediction.
 Google Cloud Scheduler calls it at 11:10 Berlin, starts a label refresh at 13:30
-and retraining on Sundays at 15:00 (decisions #60, #63). Setup: `docs/scheduling.md`.
+and retraining on Sundays at 15:00. Setup: `docs/scheduling.md`.
 MLflow tracks runs and models; it does not schedule.
 
 **Overlaps and failures:** feature writers share one concurrency group and never
@@ -300,7 +299,8 @@ created two `compute_stats` job definitions; neither has run.
 
 ## Monitoring plan (MS3)
 
-Not built yet: predictions are stored from the first inference run on. The plan:
+Not built yet. Predictions are stored since the first inference run on
+2026-12-03, so the inputs exist. The plan:
 
 - **Rolling scores:** PR-AUC and F1 over the last 30 delivery days, joining
   predictions to labels on the UTC hour, for the model and for both baselines
@@ -311,11 +311,12 @@ Not built yet: predictions are stored from the first inference run on. The plan:
   and warn above 0.2.
 - **Capacity drift:** the proxy uses wind and solar capacity fixed at end-2024
   values, while installed capacity grows. A rising PSI of `residual_load_proxy`
-  is the expected sign; it is watched, not corrected (decision #57).
+  is the expected sign; it is watched, not corrected.
 - **Late forecasts:** the share of delivery days without an on-time prediction
   (`on_time` in the predictions group).
 - **Calibration:** mean predicted probability against the observed rate. On the
-  test year the probabilities ran too high (decision #52).
+  test year the probabilities ran too high: mean 0.077 against an observed
+  rate of 0.054.
 
 ## Repository
 
@@ -332,5 +333,5 @@ src/neghour/
 └── pipelines/        feature, backfill, training, inference
 
 scripts/              store report, reload comparison, schedule report
-app/app.py            dashboard placeholder until MS3
+app/app.py            dashboard placeholder, not built yet
 ```

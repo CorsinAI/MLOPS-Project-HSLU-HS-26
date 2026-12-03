@@ -179,7 +179,7 @@ def test_strict_run_stops_on_an_outage(monkeypatch: pytest.MonkeyPatch) -> None:
     assert store.read_features().empty
 
 
-# Frozen rows (decision #45): a stored row stops changing at gate closure.
+# Frozen rows: a stored row stops changing at gate closure.
 
 TOMORROW = date(2026, 1, 16)
 BEFORE_GATE = datetime(2026, 1, 15, 9, 30, tzinfo=UTC)  # 10:30 Berlin on D-1
