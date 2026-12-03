@@ -59,14 +59,21 @@ Build: scripts/build_summary.sh ms3_summary
 **A1 · Stored rows are rewritten after the cut-off — Changed** (ad1389a,
 9125671), also B1 · A feature row for day D is frozen at gate closure, 12:00
 Berlin on D-1, not at 10:00, because inference rebuilds it between 10:00 and
-12:00 and predicts from it. Each row stores `fetched_at`. Stored against
-reloaded values differ in 1 of 1,177 hours (`scripts/compare_reload.py`).
+12:00 and predicts from it. Rows are frozen complete or not, rather than
+calling `without_complete_stored_rows()` on every run (A's suggestion), because a
+row repaired later would again be cleaner than what serving saw. Each row stores
+`fetched_at`, the time its run downloaded the sources: one time per row, not per
+source, since all sources are fetched in the same run. Stored against reloaded
+values differ in 1 of 1,177 hours (`scripts/compare_reload.py`); a comparison
+through Delta time travel was not done.
 
 **E1 · A start time you control — Changed** (9125671, cc0da98, 8d46b2d), also
 A2, B2 · Of 83 cron runs, 22 % started before 10:00 Berlin and 5 % between
 10:00 and 12:00 (`scripts/schedule_report.py`). Cloud Scheduler now starts
 inference at 11:10 (`docs/scheduling.md`). It refuses to start before the
-cut-off and marks a forecast after 12:00 as late.
+cut-off and marks a forecast after 12:00 as late. The test of planned cron slots
+is replaced by these measured start times; each feature run logs its real start, and
+each forecast stores `predicted_at`.
 
 **E8 · Seasonality — Changed** (89022a9, d47bb69) · Every run reports PR-AUC and
 recall per season, day and night, weekday and weekend, against both baselines.
@@ -75,7 +82,8 @@ weekdays and at night. Probabilities run too high above 0.2; the threshold is
 not affected. Tables and rerun: `docs/ms3_seasonality.md`.
 
 **B3 · Runs can overlap — Changed** (63857f5) · Feature workflows share one
-concurrency group and never cancel a running job.
+concurrency group and never cancel a running job. Whether the lock timeout in
+run 41920298746 came from an overlap is not established; I do not claim it.
 
 **E2 · Visible failures, wider retries — Changed** (22b1e2e, 63857f5) · Hopsworks
 calls retry on server errors, dropped connections, timeouts and I/O errors. A
@@ -101,5 +109,3 @@ removed.
 
 **E7 · Originality line — [OWNER: status]** · [OWNER: one README sentence, once
 the KTH ID2223 projects are checked.]
-
-[OWNER: add every point from reviews A and B that the editorial does not list.]
