@@ -31,6 +31,7 @@ the morning cron runs.
    tokens → Generate. Repository access: only
    `CorsinAI/MLOPS-Project-HSLU-HS-26`. Permissions: Actions, read and write.
    Pick an expiry date after the exam and note it; jobs fail once it expires.
+   Without "Actions: Read and write" GitHub answers 403 (decision #64).
 2. **Google Cloud.** Create or pick a project, link the billing account, and
    enable the Cloud Scheduler API.
 3. **Create the jobs.** In Cloud Shell, set the token once and run the three

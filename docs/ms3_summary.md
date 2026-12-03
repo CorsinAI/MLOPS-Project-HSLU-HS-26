@@ -43,7 +43,10 @@ Inference rebuilds tomorrow's features after the 10:00 cut-off, predicts every
 hour, and stores the result in `neghour_predictions` with `predicted_at` and
 `on_time`. It refuses to start before the cut-off, and a late run never replaces
 an on-time prediction.
-[INFERENCE: first scheduled run on 2026-12-03 at 11:10, result to be filled in.]
+The first inference run started by Cloud Scheduler (run 47089147906, 2026-12-03)
+started at 11:45 Berlin and finished at 11:47. It used `neghour_lgbm` version 2,
+stored 24 predictions for 2026-12-04, all on time and without missing inputs, and
+predicted no negative hour.
 
 ### Key decisions
 
